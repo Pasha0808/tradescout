@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeScout — Daily Trade Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0c0c0d;
+            --bg-secondary: #131316;
+            --bg-card: #18181b;
+            --bg-input: #0f0f11;
+            --border: #27272a;
+            --border-light: #3f3f46;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-muted: #71717a;
+            --accent-green: #10b981;
+            --accent-green-dim: rgba(16, 185, 129, 0.15);
+            --accent-red: #ef4444;
+            --accent-red-dim: rgba(239, 68, 68, 0.15);
+            --accent-blue: #3b82f6;
+            --accent-blue-dim: rgba(59, 130, 246, 0.15);
+            --accent-yellow: #f59e0b;
+            --accent-yellow-dim: rgba(245, 158, 11, 0.15);
+            --accent-purple: #8b5cf6;
+            --header-bg: #1f1f23;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* Subtle noise texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Header */
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+        }
+
+        .logo h1 {
+            font-size: 1.375rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .btn:hover {
+            border-color: var(--text-muted);
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .btn-success {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        /* Day/Date Header */
+        .day-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .day-field {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+        }
+
+        .day-field label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            min-width: 50px;
+        }
+
+        .day-field input, .day-field select {
+            flex: 1;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.9375rem;
+        }
+
+        .day-field input:focus, .day-field select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        /* Section Styling */
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .section-header {
+            background: var(--header-bg);
+            padding: 0.875rem 1.25rem;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-header .badge {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.625rem;
+            background: var(--bg-input);
+            border-radius: 4px;
+            color: var(--text-muted);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        td input, td select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 0.5rem 0.625rem;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.8125rem;
+            transition: all 0.15s ease;
+        }
+
+        td input:hover, td select:hover {
+            border-color: var(--border);
+        }
+
+        td input:focus, td select:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            background: var(--bg-secondary);
+        }
+
+        td input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        .delete-row-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.375rem;
+            border-radius: 4px;
+            opacity: 0.5;
+            transition: all 0.15s ease;
+        }
+
+        .delete-row-btn:hover {
+            opacity: 1;
+            color: var(--accent-red);
+            background: var(--accent-red-dim);
+        }
+
+        .add-row-btn {
+            width: 100%;
+            padding: 0.625rem;
+            background: transparent;
+            border: 1px dashed var(--border);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.8125rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin: 0.75rem;
+            margin-top: 0;
+            width: calc(100% - 1.5rem);
+        }
+
+        .add-row-btn:hover {
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+            background: var(--accent-blue-dim);
+        }
+
+        /* Market Breakdown Grid */
+        .market-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .market-cell {
+            background: var(--bg-card);
+            padding: 0.75rem;
+        }
+
+        .market-cell.header {
+            background: var(--bg-secondary);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .market-cell input, .market-cell textarea {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 0.5rem;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.8125rem;
+            resize: none;
+        }
+
+        .market-cell input:focus, .market-cell textarea:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        /* Bias selector */
+        .bias-selector {
+            display: flex;
+            gap: 0.375rem;
+        }
+
+        .bias-btn {
+            flex: 1;
+            padding: 0.375rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg-input);
+            color: var(--text-muted);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .bias-btn:hover {
+            border-color: var(--text-muted);
+        }
+
+        .bias-btn.bullish.active {
+            background: var(--accent-green-dim);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .bias-btn.bearish.active {
+            background: var(--accent-red-dim);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .bias-btn.neutral.active {
+            background: var(--accent-yellow-dim);
+            border-color: var(--accent-yellow);
+            color: var(--accent-yellow);
+        }
+
+        /* Long/Short selector in trades table */
+        .direction-selector {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .direction-btn {
+            flex: 1;
+            padding: 0.375rem 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg-input);
+            color: var(--text-muted);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .direction-btn.long.active {
+            background: var(--accent-green-dim);
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        .direction-btn.short.active {
+            background: var(--accent-red-dim);
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        /* Results Section */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .result-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-value {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .result-value.positive { color: var(--accent-green); }
+        .result-value.negative { color: var(--accent-red); }
+
+        /* Textarea sections */
+        .textarea-section {
+            padding: 1rem;
+        }
+
+        .textarea-section textarea {
+            width: 100%;
+            min-height: 100px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.875rem;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.875rem;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .textarea-section textarea:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        /* Conclusions Grid */
+        .conclusions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .conclusion-item {
+            background: var(--bg-card);
+            padding: 1rem;
+        }
+
+        .conclusion-item label {
+            display: block;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .conclusion-item textarea {
+            width: 100%;
+            min-height: 70px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.75rem;
+            color: var(--text-primary);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.8125rem;
+            resize: vertical;
+        }
+
+        .conclusion-item textarea:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .conclusion-item.full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--accent-green);
+            border-radius: 10px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .market-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .results-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .day-header {
+                grid-template-columns: 1fr;
+            }
+            .market-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .conclusions-grid {
+                grid-template-columns: 1fr;
+            }
+            .results-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* Past entries sidebar */
+        .past-entries-btn {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+            padding: 1rem 0.5rem;
+            writing-mode: vertical-rl;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .past-entries-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .sidebar {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border);
+            transition: right 0.3s ease;
+            z-index: 1001;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            right: 0;
+        }
+
+        .sidebar-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+        }
+
+        .sidebar-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .close-sidebar {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        .entry-list {
+            padding: 0.75rem;
+        }
+
+        .entry-item {
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .entry-item:hover {
+            border-color: var(--accent-blue);
+            background: var(--bg-secondary);
+        }
+
+        .entry-item-date {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .entry-item-stats {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .entry-item-r {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 600;
+        }
+
+        .entry-item-r.positive { color: var(--accent-green); }
+        .entry-item-r.negative { color: var(--accent-red); }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="main-header">
+            <div class="logo">
+                <div class="logo-icon">TS</div>
+                <h1>TradeScout</h1>
+            </div>
+            <div class="header-controls">
+                <button class="btn" onclick="clearForm()">New Day</button>
+                <button class="btn btn-primary" onclick="saveEntry()">Save Entry</button>
+            </div>
+        </header>
+
+        <!-- Day/Date -->
+        <div class="day-header">
+            <div class="day-field">
+                <label>Day</label>
+                <select id="dayOfWeek">
+                    <option value="Monday">Monday</option>
+                    <option value="Tuesday">Tuesday</option>
+                    <option value="Wednesday">Wednesday</option>
+                    <option value="Thursday">Thursday</option>
+                    <option value="Friday">Friday</option>
+                    <option value="Saturday">Saturday</option>
+                    <option value="Sunday">Sunday</option>
+                </select>
+            </div>
+            <div class="day-field">
+                <label>Date</label>
+                <input type="date" id="tradeDate">
+            </div>
+        </div>
+
+        <!-- Fundamentals -->
+        <div class="section">
+            <div class="section-header">
+                Fundamentals (Economic Calendar)
+                <span class="badge" id="fundamentalsCount">0 events</span>
+            </div>
+            <table id="fundamentalsTable">
+                <thead>
+                    <tr>
+                        <th style="width: 100px;">Time</th>
+                        <th style="width: 100px;">Country</th>
+                        <th>Event</th>
+                        <th style="width: 100px;">Actual</th>
+                        <th style="width: 100px;">Forecast</th>
+                        <th style="width: 100px;">Previous</th>
+                        <th style="width: 40px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="fundamentalsBody">
+                </tbody>
+            </table>
+            <button class="add-row-btn" onclick="addFundamentalRow()">+ Add Event</button>
+        </div>
+
+        <!-- Market Breakdown -->
+        <div class="section">
+            <div class="section-header">Market Breakdown</div>
+            <div class="market-grid">
+                <div class="market-cell header">W1 Bias</div>
+                <div class="market-cell header">D1 Bias</div>
+                <div class="market-cell header">Expectations For The Day</div>
+                <div class="market-cell header">Key Levels Buy Side</div>
+                <div class="market-cell header">Key Levels Sell Side</div>
+                <div class="market-cell header">Developments</div>
+                
+                <div class="market-cell">
+                    <div class="bias-selector" data-field="w1Bias">
+                        <button class="bias-btn bullish" onclick="setBias(this, 'w1Bias', 'bullish')">Bull</button>
+                        <button class="bias-btn neutral" onclick="setBias(this, 'w1Bias', 'neutral')">Neut</button>
+                        <button class="bias-btn bearish" onclick="setBias(this, 'w1Bias', 'bearish')">Bear</button>
+                    </div>
+                </div>
+                <div class="market-cell">
+                    <div class="bias-selector" data-field="d1Bias">
+                        <button class="bias-btn bullish" onclick="setBias(this, 'd1Bias', 'bullish')">Bull</button>
+                        <button class="bias-btn neutral" onclick="setBias(this, 'd1Bias', 'neutral')">Neut</button>
+                        <button class="bias-btn bearish" onclick="setBias(this, 'd1Bias', 'bearish')">Bear</button>
+                    </div>
+                </div>
+                <div class="market-cell">
+                    <textarea id="expectations" rows="2" placeholder="Your expectations..."></textarea>
+                </div>
+                <div class="market-cell">
+                    <textarea id="keyLevelsBuy" rows="2" placeholder="Key levels..."></textarea>
+                </div>
+                <div class="market-cell">
+                    <textarea id="keyLevelsSell" rows="2" placeholder="Key levels..."></textarea>
+                </div>
+                <div class="market-cell">
+                    <textarea id="developments" rows="2" placeholder="Market developments..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trades Taken -->
+        <div class="section">
+            <div class="section-header">
+                Trades Taken
+                <span class="badge" id="tradesCount">0 trades</span>
+            </div>
+            <table id="tradesTable">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Time</th>
+                        <th style="width: 150px;">Reason For Trade</th>
+                        <th style="width: 100px;">Long/Short</th>
+                        <th style="width: 90px;">Entry</th>
+                        <th style="width: 90px;">Stop</th>
+                        <th style="width: 90px;">Target</th>
+                        <th style="width: 90px;">Exit</th>
+                        <th style="width: 150px;">Reason For Exit</th>
+                        <th style="width: 70px;">Result (R)</th>
+                        <th style="width: 40px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="tradesBody">
+                </tbody>
+            </table>
+            <button class="add-row-btn" onclick="addTradeRow()">+ Add Trade</button>
+        </div>
+
+        <!-- Results -->
+        <div class="section">
+            <div class="section-header">Results</div>
+            <div class="results-grid">
+                <div class="result-card">
+                    <div class="result-label">Number of Trades</div>
+                    <div class="result-value" id="totalTrades">0</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Winners</div>
+                    <div class="result-value positive" id="winCount">0</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Losers</div>
+                    <div class="result-value negative" id="lossCount">0</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Total R</div>
+                    <div class="result-value" id="totalR">0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- What Happened Today -->
+        <div class="section">
+            <div class="section-header">What Happened Today?</div>
+            <div class="textarea-section">
+                <textarea id="whatHappened" placeholder="Describe the market action, your observations, key moves you noticed..."></textarea>
+            </div>
+        </div>
+
+        <!-- Conclusions -->
+        <div class="section">
+            <div class="section-header">Conclusions</div>
+            <div class="conclusions-grid">
+                <div class="conclusion-item">
+                    <label>Did well:</label>
+                    <textarea id="didWell" placeholder="What worked today..."></textarea>
+                </div>
+                <div class="conclusion-item">
+                    <label>Did poorly:</label>
+                    <textarea id="didPoorly" placeholder="What didn't work..."></textarea>
+                </div>
+                <div class="conclusion-item">
+                    <label>Why (To Both)?</label>
+                    <textarea id="whyBoth" placeholder="Analysis of why things went well or poorly..."></textarea>
+                </div>
+                <div class="conclusion-item">
+                    <label>How to improve?</label>
+                    <textarea id="howToImprove" placeholder="Action items for improvement..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Past Entries Sidebar -->
+    <button class="past-entries-btn" onclick="toggleSidebar()">Past Entries</button>
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>Past Entries</h3>
+            <button class="close-sidebar" onclick="toggleSidebar()">×</button>
+        </div>
+        <div class="entry-list" id="entryList">
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <span>✓ Entry saved successfully!</span>
+    </div>
+
+    <script>
+        // State
+        let marketBreakdown = { w1Bias: '', d1Bias: '' };
+        let entries = JSON.parse(localStorage.getItem('tradeScoutEntries')) || [];
+        let currentEntryId = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            setTodayDate();
+            addFundamentalRow();
+            addFundamentalRow();
+            addFundamentalRow();
+            addTradeRow();
+            renderPastEntries();
+        });
+
+        function setTodayDate() {
+            const today = new Date();
+            document.getElementById('tradeDate').valueAsDate = today;
+            document.getElementById('dayOfWeek').value = today.toLocaleDateString('en-US', { weekday: 'long' });
+        }
+
+        // Fundamentals Table
+        function addFundamentalRow() {
+            const tbody = document.getElementById('fundamentalsBody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="time" class="fund-time"></td>
+                <td><input type="text" class="fund-country" placeholder="USD"></td>
+                <td><input type="text" class="fund-event" placeholder="Event name"></td>
+                <td><input type="text" class="fund-actual" placeholder="—"></td>
+                <td><input type="text" class="fund-forecast" placeholder="—"></td>
+                <td><input type="text" class="fund-previous" placeholder="—"></td>
+                <td><button class="delete-row-btn" onclick="deleteRow(this)">✕</button></td>
+            `;
+            tbody.appendChild(row);
+            updateFundamentalsCount();
+        }
+
+        // Trades Table
+        function addTradeRow() {
+            const tbody = document.getElementById('tradesBody');
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="time" class="trade-time"></td>
+                <td><input type="text" class="trade-reason" placeholder="Setup reason"></td>
+                <td>
+                    <div class="direction-selector">
+                        <button class="direction-btn long" onclick="setDirection(this, 'long')">Long</button>
+                        <button class="direction-btn short" onclick="setDirection(this, 'short')">Short</button>
+                    </div>
+                    <input type="hidden" class="trade-direction" value="">
+                </td>
+                <td><input type="number" class="trade-entry" placeholder="0.00" step="any"></td>
+                <td><input type="number" class="trade-stop" placeholder="0.00" step="any"></td>
+                <td><input type="number" class="trade-target" placeholder="0.00" step="any"></td>
+                <td><input type="number" class="trade-exit" placeholder="0.00" step="any"></td>
+                <td><input type="text" class="trade-exit-reason" placeholder="Exit reason"></td>
+                <td><input type="number" class="trade-result" placeholder="0.00" step="any" onchange="updateResults()"></td>
+                <td><button class="delete-row-btn" onclick="deleteRow(this); updateResults();">✕</button></td>
+            `;
+            tbody.appendChild(row);
+            updateTradesCount();
+        }
+
+        function deleteRow(btn) {
+            btn.closest('tr').remove();
+            updateFundamentalsCount();
+            updateTradesCount();
+        }
+
+        function setDirection(btn, direction) {
+            const selector = btn.closest('.direction-selector');
+            selector.querySelectorAll('.direction-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selector.nextElementSibling.value = direction;
+        }
+
+        function setBias(btn, field, value) {
+            const selector = btn.closest('.bias-selector');
+            selector.querySelectorAll('.bias-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            marketBreakdown[field] = value;
+        }
+
+        function updateFundamentalsCount() {
+            const count = document.querySelectorAll('#fundamentalsBody tr').length;
+            document.getElementById('fundamentalsCount').textContent = `${count} event${count !== 1 ? 's' : ''}`;
+        }
+
+        function updateTradesCount() {
+            const count = document.querySelectorAll('#tradesBody tr').length;
+            document.getElementById('tradesCount').textContent = `${count} trade${count !== 1 ? 's' : ''}`;
+        }
+
+        function updateResults() {
+            const resultInputs = document.querySelectorAll('.trade-result');
+            let totalR = 0;
+            let wins = 0;
+            let losses = 0;
+            let total = 0;
+
+            resultInputs.forEach(input => {
+                const val = parseFloat(input.value);
+                if (!isNaN(val) && val !== 0) {
+                    total++;
+                    totalR += val;
+                    if (val > 0) wins++;
+                    else if (val < 0) losses++;
+                }
+            });
+
+            document.getElementById('totalTrades').textContent = total;
+            document.getElementById('winCount').textContent = wins;
+            document.getElementById('lossCount').textContent = losses;
+            
+            const totalREl = document.getElementById('totalR');
+            totalREl.textContent = totalR.toFixed(2);
+            totalREl.className = 'result-value ' + (totalR > 0 ? 'positive' : totalR < 0 ? 'negative' : '');
+        }
+
+        // Save/Load
+        function saveEntry() {
+            const entry = {
+                id: currentEntryId || Date.now(),
+                date: document.getElementById('tradeDate').value,
+                day: document.getElementById('dayOfWeek').value,
+                fundamentals: getFundamentalsData(),
+                marketBreakdown: {
+                    w1Bias: marketBreakdown.w1Bias,
+                    d1Bias: marketBreakdown.d1Bias,
+                    expectations: document.getElementById('expectations').value,
+                    keyLevelsBuy: document.getElementById('keyLevelsBuy').value,
+                    keyLevelsSell: document.getElementById('keyLevelsSell').value,
+                    developments: document.getElementById('developments').value
+                },
+                trades: getTradesData(),
+                whatHappened: document.getElementById('whatHappened').value,
+                conclusions: {
+                    didWell: document.getElementById('didWell').value,
+                    didPoorly: document.getElementById('didPoorly').value,
+                    whyBoth: document.getElementById('whyBoth').value,
+                    howToImprove: document.getElementById('howToImprove').value
+                }
+            };
+
+            // Calculate totals
+            entry.totalR = entry.trades.reduce((sum, t) => sum + (parseFloat(t.result) || 0), 0);
+            entry.tradeCount = entry.trades.filter(t => t.result && t.result !== '').length;
+
+            // Update or add
+            const existingIndex = entries.findIndex(e => e.id === entry.id);
+            if (existingIndex >= 0) {
+                entries[existingIndex] = entry;
+            } else {
+                entries.unshift(entry);
+            }
+
+            localStorage.setItem('tradeScoutEntries', JSON.stringify(entries));
+            currentEntryId = entry.id;
+            renderPastEntries();
+            showToast();
+        }
+
+        function getFundamentalsData() {
+            const rows = document.querySelectorAll('#fundamentalsBody tr');
+            return Array.from(rows).map(row => ({
+                time: row.querySelector('.fund-time').value,
+                country: row.querySelector('.fund-country').value,
+                event: row.querySelector('.fund-event').value,
+                actual: row.querySelector('.fund-actual').value,
+                forecast: row.querySelector('.fund-forecast').value,
+                previous: row.querySelector('.fund-previous').value
+            })).filter(f => f.event || f.time);
+        }
+
+        function getTradesData() {
+            const rows = document.querySelectorAll('#tradesBody tr');
+            return Array.from(rows).map(row => ({
+                time: row.querySelector('.trade-time').value,
+                reason: row.querySelector('.trade-reason').value,
+                direction: row.querySelector('.trade-direction').value,
+                entry: row.querySelector('.trade-entry').value,
+                stop: row.querySelector('.trade-stop').value,
+                target: row.querySelector('.trade-target').value,
+                exit: row.querySelector('.trade-exit').value,
+                exitReason: row.querySelector('.trade-exit-reason').value,
+                result: row.querySelector('.trade-result').value
+            }));
+        }
+
+        function loadEntry(id) {
+            const entry = entries.find(e => e.id === id);
+            if (!entry) return;
+
+            currentEntryId = entry.id;
+            document.getElementById('tradeDate').value = entry.date;
+            document.getElementById('dayOfWeek').value = entry.day;
+
+            // Fundamentals
+            document.getElementById('fundamentalsBody').innerHTML = '';
+            entry.fundamentals.forEach(f => {
+                addFundamentalRow();
+                const row = document.querySelector('#fundamentalsBody tr:last-child');
+                row.querySelector('.fund-time').value = f.time || '';
+                row.querySelector('.fund-country').value = f.country || '';
+                row.querySelector('.fund-event').value = f.event || '';
+                row.querySelector('.fund-actual').value = f.actual || '';
+                row.querySelector('.fund-forecast').value = f.forecast || '';
+                row.querySelector('.fund-previous').value = f.previous || '';
+            });
+            if (entry.fundamentals.length === 0) {
+                addFundamentalRow();
+            }
+
+            // Market Breakdown
+            marketBreakdown = { w1Bias: entry.marketBreakdown.w1Bias, d1Bias: entry.marketBreakdown.d1Bias };
+            document.querySelectorAll('.bias-selector').forEach(selector => {
+                const field = selector.dataset.field;
+                selector.querySelectorAll('.bias-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.classList.contains(marketBreakdown[field])) {
+                        btn.classList.add('active');
+                    }
+                });
+            });
+            document.getElementById('expectations').value = entry.marketBreakdown.expectations || '';
+            document.getElementById('keyLevelsBuy').value = entry.marketBreakdown.keyLevelsBuy || '';
+            document.getElementById('keyLevelsSell').value = entry.marketBreakdown.keyLevelsSell || '';
+            document.getElementById('developments').value = entry.marketBreakdown.developments || '';
+
+            // Trades
+            document.getElementById('tradesBody').innerHTML = '';
+            entry.trades.forEach(t => {
+                addTradeRow();
+                const row = document.querySelector('#tradesBody tr:last-child');
+                row.querySelector('.trade-time').value = t.time || '';
+                row.querySelector('.trade-reason').value = t.reason || '';
+                row.querySelector('.trade-direction').value = t.direction || '';
+                if (t.direction) {
+                    row.querySelector(`.direction-btn.${t.direction}`).classList.add('active');
+                }
+                row.querySelector('.trade-entry').value = t.entry || '';
+                row.querySelector('.trade-stop').value = t.stop || '';
+                row.querySelector('.trade-target').value = t.target || '';
+                row.querySelector('.trade-exit').value = t.exit || '';
+                row.querySelector('.trade-exit-reason').value = t.exitReason || '';
+                row.querySelector('.trade-result').value = t.result || '';
+            });
+            if (entry.trades.length === 0) {
+                addTradeRow();
+            }
+
+            // What Happened
+            document.getElementById('whatHappened').value = entry.whatHappened || '';
+
+            // Conclusions
+            document.getElementById('didWell').value = entry.conclusions.didWell || '';
+            document.getElementById('didPoorly').value = entry.conclusions.didPoorly || '';
+            document.getElementById('whyBoth').value = entry.conclusions.whyBoth || '';
+            document.getElementById('howToImprove').value = entry.conclusions.howToImprove || '';
+
+            updateResults();
+            updateFundamentalsCount();
+            updateTradesCount();
+            toggleSidebar();
+        }
+
+        function clearForm() {
+            if (confirm('Start a new day? Any unsaved changes will be lost.')) {
+                currentEntryId = null;
+                document.getElementById('fundamentalsBody').innerHTML = '';
+                document.getElementById('tradesBody').innerHTML = '';
+                marketBreakdown = { w1Bias: '', d1Bias: '' };
+                
+                document.querySelectorAll('.bias-btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('textarea').forEach(ta => ta.value = '');
+                
+                setTodayDate();
+                addFundamentalRow();
+                addFundamentalRow();
+                addFundamentalRow();
+                addTradeRow();
+                updateResults();
+            }
+        }
+
+        function renderPastEntries() {
+            const list = document.getElementById('entryList');
+            if (entries.length === 0) {
+                list.innerHTML = '<p style="padding: 1rem; color: var(--text-muted); text-align: center;">No saved entries yet</p>';
+                return;
+            }
+
+            list.innerHTML = entries.map(entry => {
+                const rClass = entry.totalR > 0 ? 'positive' : entry.totalR < 0 ? 'negative' : '';
+                return `
+                    <div class="entry-item" onclick="loadEntry(${entry.id})">
+                        <div class="entry-item-date">${entry.day}, ${formatDate(entry.date)}</div>
+                        <div class="entry-item-stats">
+                            ${entry.tradeCount} trade${entry.tradeCount !== 1 ? 's' : ''} · 
+                            <span class="entry-item-r ${rClass}">${entry.totalR >= 0 ? '+' : ''}${entry.totalR.toFixed(2)}R</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr + 'T00:00:00');
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('show');
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
